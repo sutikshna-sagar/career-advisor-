@@ -1,0 +1,790 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Career Recommender</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+            color: #1f2937;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in-up {
+            animation: fadeIn 0.8s ease-out forwards;
+        }
+
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        .animate-spin {
+            animation: spin 1s linear infinite;
+        }
+
+        .modal-enter {
+            transition: all 0.3s ease-out;
+            transform: scale(0.95);
+            opacity: 0;
+        }
+        .modal-enter-active {
+            transform: scale(1);
+            opacity: 1;
+        }
+        .modal-exit {
+            transition: all 0.3s ease-out;
+            transform: scale(1);
+            opacity: 1;
+        }
+        .modal-exit-active {
+            transform: scale(0.95);
+            opacity: 0;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen flex items-center justify-center p-4 sm:p-6 lg:p-8">
+
+    <div id="app" class="w-full max-w-2xl bg-white rounded-xl shadow-2xl p-6 sm:p-8 lg:p-10">
+
+        <!-- Header and Navigation -->
+        <header class="text-center mb-8">
+            <h1 class="text-3xl sm:text-4xl font-bold text-blue-600 mb-2">AI Career Compass</h1>
+            <p class="text-gray-600 text-sm sm:text-base mb-4">Answer a few questions or browse careers to find your ideal path.</p>
+            <div class="flex justify-center space-x-4">
+                <button id="start-quiz-nav-btn" class="px-6 py-2 bg-blue-600 text-white rounded-lg shadow-md hover:bg-blue-700 transition-all duration-200">Start Quiz</button>
+                <button id="browse-careers-nav-btn" class="px-6 py-2 bg-gray-200 text-gray-800 rounded-lg shadow-md hover:bg-gray-300 transition-all duration-200">Browse Careers</button>
+            </div>
+        </header>
+
+        <!-- Main Content Sections -->
+        <div id="main-content">
+            <!-- Start Your Journey Section -->
+            <section id="quiz-section" class="space-y-6">
+                <h2 class="text-2xl font-semibold text-gray-800 mb-4">Start Your Journey</h2>
+                <div id="questions-container" class="space-y-6">
+                    <!-- Questions will be dynamically inserted here -->
+                </div>
+                <div id="button-container" class="mt-8 flex justify-between items-center">
+                    <button id="prev-btn" class="px-4 py-2 bg-gray-200 text-gray-800 rounded-lg shadow-md hover:bg-gray-300 transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-gray-500">
+                        &larr; Back
+                    </button>
+                    <button id="next-btn" class="px-6 py-2 bg-blue-600 text-white rounded-lg shadow-md hover:bg-blue-700 transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        Next &rarr;
+                    </button>
+                </div>
+            </section>
+
+            <!-- Browse Careers Section -->
+            <section id="browse-section" class="hidden">
+                <div id="browse-list">
+                    <!-- Categories and careers will be dynamically inserted here -->
+                </div>
+            </section>
+
+            <!-- Detailed View Section -->
+            <section id="details-section" class="hidden">
+                <button id="back-to-browse-btn" class="px-4 py-2 bg-gray-200 text-gray-800 rounded-lg shadow-md hover:bg-gray-300 transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-gray-500 mb-4">
+                    &larr; Back to Browse
+                </button>
+                <div id="details-container">
+                    <!-- Detailed career info will be dynamically inserted here -->
+                </div>
+                <div id="details-loading" class="hidden flex flex-col items-center justify-center py-12">
+                    <div class="h-10 w-10 border-4 border-t-4 border-gray-200 border-t-blue-500 rounded-full animate-spin mb-4"></div>
+                    <p class="text-gray-600">Finding career details...</p>
+                </div>
+            </section>
+
+            <!-- Quiz Results Section -->
+            <section id="results-section" class="hidden">
+                <h2 class="text-2xl sm:text-3xl font-bold text-green-600 mb-4 text-center">Your Top Career Matches</h2>
+                <div id="results-list" class="space-y-6">
+                    <!-- Results will be dynamically inserted here -->
+                </div>
+                <div id="results-loading" class="hidden flex flex-col items-center justify-center py-12">
+                    <div class="h-10 w-10 border-4 border-t-4 border-gray-200 border-t-blue-500 rounded-full animate-spin mb-4"></div>
+                    <p class="text-gray-600">Finding your perfect career match...</p>
+                </div>
+                <div id="more-careers-section" class="mt-12">
+                    <h3 class="text-2xl font-bold text-gray-800 mb-4 text-center">More Career Options</h3>
+                    <div id="more-careers-list" class="space-y-4">
+                        <!-- More careers and links will be dynamically inserted here -->
+                    </div>
+                    <div id="more-careers-loading" class="hidden flex flex-col items-center justify-center py-8">
+                        <div class="h-8 w-8 border-3 border-t-3 border-gray-200 border-t-blue-500 rounded-full animate-spin mb-2"></div>
+                        <p class="text-gray-600 text-sm">Finding more options...</p>
+                    </div>
+                </div>
+                <div class="text-center">
+                    <button id="start-over-btn" class="mt-6 px-6 py-2 bg-gray-600 text-white rounded-lg shadow-md hover:bg-gray-700 transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-gray-500">
+                        Start Over
+                    </button>
+                </div>
+            </section>
+        </div>
+    </div>
+
+    <script>
+        // Data for questions and careers
+        const questions = [
+            {
+                id: 'subjects',
+                question: 'Which subjects do you enjoy the most at school?',
+                type: 'multiple-choice',
+                options: ['Math & Science', 'Arts & Humanities', 'Business & Economics', 'Computer Science']
+            },
+            {
+                id: 'activities',
+                question: 'What activities energize you outside of school?',
+                type: 'multiple-choice',
+                options: ['Building/Tinkering', 'Creating Art/Media', 'Leadership/Organizing', 'Community/Social Work']
+            },
+            {
+                id: 'mathSkills',
+                question: 'How would you rate your math and analytical skills?',
+                type: 'slider',
+                min: 1,
+                max: 5,
+                labels: ['Low', '', 'Average', '', 'High']
+            },
+            {
+                id: 'codingComfort',
+                question: 'How comfortable are you with coding or programming?',
+                type: 'slider',
+                min: 1,
+                max: 5,
+                labels: ['Uncomfortable', '', 'Neutral', '', 'Very Comfortable']
+            },
+            {
+                id: 'workPreference',
+                question: 'Do you prefer structured work or flexible/creative work?',
+                type: 'dual-slider',
+                min: 1,
+                max: 5,
+                labels: ['Structured', '', 'Neutral', '', 'Flexible/Creative']
+            },
+            {
+                id: 'balanceVSsalary',
+                question: 'How important is work-life balance vs. salary for you?',
+                type: 'dual-slider',
+                min: 1,
+                max: 5,
+                labels: ['Work-Life Balance', '', 'Neutral', '', 'Salary']
+            },
+            {
+                id: 'workStyle',
+                question: 'Are you more comfortable working alone or in a team?',
+                type: 'dual-slider',
+                min: 1,
+                max: 5,
+                labels: ['Working Alone', '', 'Neutral', '', 'Working in a Team']
+            },
+            {
+                id: 'environment',
+                question: 'Which environment appeals to you most?',
+                type: 'multiple-choice',
+                options: ['Office/Corporate', 'Lab/Clinical', 'Creative Studio', 'Field/Outdoors']
+            }
+        ];
+
+        const careers = {
+            'Technology & IT': [
+                { name: 'AI/ML Engineer', score: 0 },
+                { name: 'Data Scientist / Analyst', score: 0 },
+                { name: 'Cybersecurity Analyst', score: 0 },
+                { name: 'Cloud Solutions Architect', score: 0 },
+                { name: 'Blockchain Developer', score: 0 },
+                { name: 'Robotics Engineer', score: 0 },
+                { name: 'AR/VR Developer', score: 0 },
+                { name: 'IoT Engineer', score: 0 },
+                { name: 'Full-stack / Frontend / Backend Developer', score: 0 },
+                { name: 'DevOps / Site Reliability Engineer', score: 0 }
+            ],
+            'Healthcare & Life Sciences': [
+                { name: 'Biomedical Engineer', score: 0 },
+                { name: 'Genetic Counselor / Genomics Specialist', score: 0 },
+                { name: 'Public Health Specialist', score: 0 },
+                { name: 'Telemedicine Consultant', score: 0 },
+                { name: 'Pharmacist / Clinical Research Associate', score: 0 },
+                { name: 'Mental Health Counselor', score: 0 },
+                { name: 'Nutritionist / Dietitian', score: 0 }
+            ],
+            'Business & Management': [
+                { name: 'Product Manager', score: 0 },
+                { name: 'Digital Marketing Specialist', score: 0 },
+                { name: 'UX/UI Designer', score: 0 },
+                { name: 'Supply Chain / Logistics Manager', score: 0 },
+                { name: 'Financial Analyst / Investment Banker', score: 0 },
+                { name: 'Startup Founder / Entrepreneur', score: 0 },
+                { name: 'ESG / Sustainability Manager', score: 0 }
+            ],
+            'Creative & Design': [
+                { name: 'Graphic Designer', score: 0 },
+                { name: 'Animator / 3D Artist', score: 0 },
+                { name: 'Game Designer / Developer', score: 0 },
+                { name: 'Content Creator / Social Media Manager', score: 0 },
+                { name: 'Fashion Designer / Textile Technologist', score: 0 },
+                { name: 'Music Producer / Sound Engineer', score: 0 }
+            ],
+            'Environmental & Green Careers': [
+                { name: 'Renewable Energy Engineer', score: 0 },
+                { name: 'Climate Scientist / Analyst', score: 0 },
+                { name: 'Sustainability Consultant', score: 0 },
+                { name: 'Urban Planner / Smart City Designer', score: 0 },
+                { name: 'Environmental Lawyer', score: 0 }
+            ],
+            'Emerging & Trending Careers': [
+                { name: 'Metaverse Architect / Designer', score: 0 },
+                { name: 'AI Ethicist / AI Policy Expert', score: 0 },
+                { name: 'Drone Operator / UAV Specialist', score: 0 },
+                { name: 'Space Scientist / Aerospace Engineer', score: 0 },
+                { name: 'Quantum Computing Researcher', score: 0 },
+                { name: 'EdTech Specialist / Instructional Designer', score: 0 },
+                { name: 'Podcast Producer / Voice Tech Expert', score: 0 },
+                { name: 'Digital Health Innovator', score: 0 },
+                { name: 'Gig Economy / Remote Work Consultant', score: 0 },
+                { name: 'Influencer Marketing Strategist', score: 0 }
+            ]
+        };
+
+        let currentQuestionIndex = 0;
+        const answers = {};
+        
+        // UI Elements
+        const quizSection = document.getElementById('quiz-section');
+        const browseSection = document.getElementById('browse-section');
+        const detailsSection = document.getElementById('details-section');
+        const resultsSection = document.getElementById('results-section');
+        const startQuizNavBtn = document.getElementById('start-quiz-nav-btn');
+        const browseCareersNavBtn = document.getElementById('browse-careers-nav-btn');
+        const startOverBtn = document.getElementById('start-over-btn');
+
+        const questionsContainer = document.getElementById('questions-container');
+        const prevBtn = document.getElementById('prev-btn');
+        const nextBtn = document.getElementById('next-btn');
+
+        const browseList = document.getElementById('browse-list');
+        const detailsContainer = document.getElementById('details-container');
+        const detailsLoading = document.getElementById('details-loading');
+        const backToBrowseBtn = document.getElementById('back-to-browse-btn');
+
+        const resultsList = document.getElementById('results-list');
+        const resultsLoading = document.getElementById('results-loading');
+        const moreCareersList = document.getElementById('more-careers-list');
+        const moreCareersLoading = document.getElementById('more-careers-loading');
+
+        // Functions to manage views
+        function showView(viewId) {
+            const sections = [quizSection, browseSection, detailsSection, resultsSection];
+            sections.forEach(section => section.classList.add('hidden'));
+            document.getElementById(viewId).classList.remove('hidden');
+
+            const navButtons = [startQuizNavBtn, browseCareersNavBtn];
+            navButtons.forEach(btn => btn.classList.remove('bg-blue-600', 'text-white'));
+            navButtons.forEach(btn => btn.classList.add('bg-gray-200', 'text-gray-800'));
+            
+            if (viewId === 'quiz-section') {
+                startQuizNavBtn.classList.add('bg-blue-600', 'text-white');
+                startQuizNavBtn.classList.remove('bg-gray-200', 'text-gray-800');
+            } else if (viewId === 'browse-section' || viewId === 'details-section') {
+                browseCareersNavBtn.classList.add('bg-blue-600', 'text-white');
+                browseCareersNavBtn.classList.remove('bg-gray-200', 'text-gray-800');
+            }
+        }
+
+        // --- QUIZ LOGIC ---
+
+        function renderQuestion() {
+            questionsContainer.innerHTML = '';
+            const q = questions[currentQuestionIndex];
+            const questionElement = document.createElement('div');
+            questionElement.classList.add('bg-gray-50', 'rounded-lg', 'p-6', 'shadow-inner');
+
+            const questionText = document.createElement('h3');
+            questionText.classList.add('text-lg', 'font-semibold', 'text-gray-700', 'mb-4');
+            questionText.textContent = q.question;
+            questionElement.appendChild(questionText);
+
+            if (q.type === 'multiple-choice') {
+                q.options.forEach(option => {
+                    const label = document.createElement('label');
+                    label.classList.add('flex', 'items-center', 'space-x-2', 'mb-2', 'cursor-pointer');
+                    const input = document.createElement('input');
+                    input.type = 'radio';
+                    input.name = q.id;
+                    input.value = option;
+                    input.classList.add('form-radio', 'h-4', 'w-4', 'text-blue-600');
+                    if (answers[q.id] === option) {
+                        input.checked = true;
+                    }
+                    const span = document.createElement('span');
+                    span.textContent = option;
+                    label.appendChild(input);
+                    label.appendChild(span);
+                    questionElement.appendChild(label);
+                });
+            } else if (q.type === 'slider' || q.type === 'dual-slider') {
+                const sliderContainer = document.createElement('div');
+                sliderContainer.classList.add('relative', 'pt-1');
+                const slider = document.createElement('input');
+                slider.type = 'range';
+                slider.min = q.min;
+                slider.max = q.max;
+                slider.value = answers[q.id] || Math.round((q.min + q.max) / 2);
+                slider.classList.add('w-full', 'h-2', 'bg-gray-200', 'rounded-lg', 'appearance-none', 'cursor-pointer');
+                sliderContainer.appendChild(slider);
+                
+                const labels = document.createElement('div');
+                labels.classList.add('flex', 'justify-between', 'text-xs', 'mt-2', 'text-gray-500');
+                q.labels.forEach(label => {
+                    const span = document.createElement('span');
+                    span.textContent = label;
+                    labels.appendChild(span);
+                });
+                sliderContainer.appendChild(labels);
+                questionElement.appendChild(sliderContainer);
+
+                slider.oninput = (e) => {
+                    answers[q.id] = parseInt(e.target.value);
+                };
+            }
+
+            questionsContainer.appendChild(questionElement);
+            updateButtonVisibility();
+        }
+
+        function updateButtonVisibility() {
+            prevBtn.style.display = currentQuestionIndex > 0 ? 'block' : 'none';
+            if (currentQuestionIndex === questions.length - 1) {
+                nextBtn.textContent = 'Get Results';
+            } else {
+                nextBtn.textContent = 'Next →';
+            }
+        }
+
+        nextBtn.onclick = () => {
+            const currentQuestionId = questions[currentQuestionIndex].id;
+            if (questions[currentQuestionIndex].type === 'multiple-choice') {
+                const selectedOption = document.querySelector(`input[name="${currentQuestionId}"]:checked`);
+                if (selectedOption) {
+                    answers[currentQuestionId] = selectedOption.value;
+                } else {
+                    showModal("Please select an option before proceeding.");
+                    return;
+                }
+            } else {
+                answers[currentQuestionId] = parseInt(document.querySelector('input[type="range"]').value);
+            }
+
+            if (currentQuestionIndex < questions.length - 1) {
+                currentQuestionIndex++;
+                renderQuestion();
+            } else {
+                calculateResults();
+                showResults();
+            }
+        };
+
+        prevBtn.onclick = () => {
+            if (currentQuestionIndex > 0) {
+                currentQuestionIndex--;
+                renderQuestion();
+            }
+        };
+
+        function calculateResults() {
+            for (const category in careers) {
+                careers[category].forEach(career => career.score = 0);
+            }
+
+            const subjectAnswer = answers['subjects'];
+            if (subjectAnswer === 'Math & Science') {
+                scoreCategory('Technology & IT', 5);
+                scoreCategory('Healthcare & Life Sciences', 5);
+                scoreCategory('Environmental & Green Careers', 4);
+                scoreCategory('Emerging & Trending Careers', 4);
+            } else if (subjectAnswer === 'Arts & Humanities') {
+                scoreCategory('Creative & Design', 5);
+                scoreCategory('Business & Management', 3);
+            } else if (subjectAnswer === 'Business & Economics') {
+                scoreCategory('Business & Management', 5);
+                scoreCategory('Emerging & Trending Careers', 3);
+            } else if (subjectAnswer === 'Computer Science') {
+                scoreCategory('Technology & IT', 5);
+                scoreCategory('Emerging & Trending Careers', 5);
+            }
+
+            const activitiesAnswer = answers['activities'];
+            if (activitiesAnswer === 'Building/Tinkering') {
+                scoreCategory('Technology & IT', 5);
+                scoreCategory('Healthcare & Life Sciences', 4);
+                scoreCategory('Environmental & Green Careers', 3);
+            } else if (activitiesAnswer === 'Creating Art/Media') {
+                scoreCategory('Creative & Design', 5);
+            } else if (activitiesAnswer === 'Leadership/Organizing') {
+                scoreCategory('Business & Management', 5);
+            } else if (activitiesAnswer === 'Community/Social Work') {
+                scoreCategory('Healthcare & Life Sciences', 4);
+                scoreCategory('Environmental & Green Careers', 4);
+                scoreCategory('Emerging & Trending Careers', 3);
+            }
+
+            const mathSkillsAnswer = answers['mathSkills'];
+            if (mathSkillsAnswer >= 4) {
+                scoreCategory('Technology & IT', 5);
+                scoreCategory('Healthcare & Life Sciences', 4);
+                scoreCategory('Business & Management', 4);
+                scoreCategory('Emerging & Trending Careers', 5);
+            } else if (mathSkillsAnswer <= 2) {
+                scoreCategory('Creative & Design', 3);
+                scoreCategory('Business & Management', 2);
+                scoreCategory('Environmental & Green Careers', 2);
+            }
+
+            const codingComfortAnswer = answers['codingComfort'];
+            if (codingComfortAnswer >= 4) {
+                scoreCategory('Technology & IT', 5);
+                scoreCategory('Creative & Design', 3);
+                scoreCategory('Emerging & Trending Careers', 5);
+            } else if (codingComfortAnswer <= 2) {
+                scoreCategory('Business & Management', 3);
+                scoreCategory('Creative & Design', 2);
+            }
+            
+            const workPreferenceAnswer = answers['workPreference'];
+            if (workPreferenceAnswer <= 3) {
+                scoreCategory('Technology & IT', 4);
+                scoreCategory('Healthcare & Life Sciences', 4);
+                scoreCategory('Business & Management', 3);
+            } else {
+                scoreCategory('Creative & Design', 5);
+                scoreCategory('Emerging & Trending Careers', 4);
+                scoreCategory('Business & Management', 3);
+            }
+            
+            const balanceVSsalaryAnswer = answers['balanceVSsalary'];
+            if (balanceVSsalaryAnswer <= 3) {
+                scoreCategory('Creative & Design', 4);
+                scoreCategory('Healthcare & Life Sciences', 5);
+                scoreCategory('Environmental & Green Careers', 4);
+            } else {
+                scoreCategory('Technology & IT', 5);
+                scoreCategory('Business & Management', 5);
+                scoreCategory('Emerging & Trending Careers', 4);
+            }
+
+            const workStyleAnswer = answers['workStyle'];
+            if (workStyleAnswer <= 3) {
+                scoreCategory('Technology & IT', 3);
+                scoreCategory('Creative & Design', 4);
+            } else {
+                scoreCategory('Business & Management', 5);
+                scoreCategory('Healthcare & Life Sciences', 4);
+                scoreCategory('Environmental & Green Careers', 3);
+            }
+
+            const environmentAnswer = answers['environment'];
+            if (environmentAnswer === 'Office/Corporate') {
+                scoreCategory('Business & Management', 5);
+                scoreCategory('Technology & IT', 4);
+            } else if (environmentAnswer === 'Lab/Clinical') {
+                scoreCategory('Healthcare & Life Sciences', 5);
+                scoreCategory('Environmental & Green Careers', 3);
+            } else if (environmentAnswer === 'Creative Studio') {
+                scoreCategory('Creative & Design', 5);
+            } else if (environmentAnswer === 'Field/Outdoors') {
+                scoreCategory('Environmental & Green Careers', 5);
+                scoreCategory('Emerging & Trending Careers', 2);
+            }
+        }
+
+        function scoreCategory(categoryName, points) {
+            const category = careers[categoryName];
+            if (category) {
+                category.forEach(career => career.score += points);
+            }
+        }
+
+        async function showResults() {
+            showView('results-section');
+            resultsLoading.classList.remove('hidden');
+            resultsList.innerHTML = '';
+            moreCareersList.innerHTML = '';
+            moreCareersLoading.classList.remove('hidden');
+
+            const allCareers = Object.values(careers).flat();
+            allCareers.sort((a, b) => b.score - a.score);
+            const topCareers = allCareers.slice(0, 4);
+
+            const careerPromises = topCareers.map(career => generateCareerDetails(career.name));
+            const careerDetails = await Promise.all(careerPromises);
+
+            resultsLoading.classList.add('hidden');
+            
+            careerDetails.forEach(detail => {
+                const careerCard = createCareerCard(detail.name, detail.text, detail.sources);
+                resultsList.appendChild(careerCard);
+            });
+
+            // Now fetch the additional careers and links
+            await fetchMoreCareersAndLinks();
+        }
+
+        async function fetchMoreCareersAndLinks() {
+            let moreCareers = [];
+            const userPrompt = `Provide a list of 10-15 high-demand career options for 2025-2026. For each career, also provide a relevant application or job search link. The response should be a JSON array of objects, where each object has a 'career' field and a 'link' field.`;
+            const systemPrompt = "You are an expert career researcher. Provide a JSON array.";
+            const apiKey = "";
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${apiKey}`;
+
+            const payload = {
+                contents: [{ parts: [{ text: userPrompt }] }],
+                tools: [{ "google_search": {} }],
+                generationConfig: {
+                    responseMimeType: "application/json",
+                    responseSchema: {
+                        "type": "ARRAY",
+                        "items": {
+                            "type": "OBJECT",
+                            "properties": {
+                                "career": { "type": "STRING" },
+                                "link": { "type": "STRING" }
+                            },
+                            "propertyOrdering": ["career", "link"]
+                        }
+                    }
+                },
+                systemInstruction: { parts: [{ text: systemPrompt }] }
+            };
+
+            try {
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                const result = await response.json();
+                const jsonText = result.candidates?.[0]?.content?.parts?.[0]?.text;
+                if (jsonText) {
+                    moreCareers = JSON.parse(jsonText);
+                }
+            } catch (error) {
+                console.error("Error fetching more careers:", error);
+            }
+
+            moreCareersLoading.classList.add('hidden');
+            if (moreCareers.length > 0) {
+                moreCareers.forEach(item => {
+                    const careerItem = document.createElement('div');
+                    careerItem.classList.add('bg-white', 'p-4', 'rounded-lg', 'shadow-md');
+                    careerItem.innerHTML = `
+                        <p class="font-semibold text-gray-800">${item.career}</p>
+                        <a href="${item.link}" target="_blank" rel="noopener noreferrer" class="text-blue-500 hover:underline text-sm truncate block mt-1">
+                            ${item.link}
+                        </a>
+                    `;
+                    moreCareersList.appendChild(careerItem);
+                });
+            } else {
+                moreCareersList.innerHTML = `<p class="text-gray-500 text-center">Could not find more careers at this time. Please try again later.</p>`;
+            }
+        }
+
+        // --- BROWSE LOGIC ---
+
+        function renderBrowseCareers() {
+            showView('browse-section');
+            browseList.innerHTML = '';
+
+            for (const category in careers) {
+                const categorySection = document.createElement('div');
+                categorySection.classList.add('mb-8');
+                const categoryTitle = document.createElement('h3');
+                categoryTitle.classList.add('text-xl', 'font-bold', 'text-gray-800', 'mb-4');
+                categoryTitle.textContent = category;
+                categorySection.appendChild(categoryTitle);
+
+                const careerGrid = document.createElement('div');
+                careerGrid.classList.add('grid', 'grid-cols-1', 'sm:grid-cols-2', 'md:grid-cols-3', 'gap-4');
+
+                careers[category].forEach(career => {
+                    const careerCard = document.createElement('div');
+                    careerCard.classList.add('bg-gray-50', 'p-4', 'rounded-lg', 'shadow-md', 'hover:shadow-lg', 'transition-all', 'duration-200', 'cursor-pointer', 'text-center');
+                    careerCard.textContent = career.name;
+                    careerCard.onclick = () => showSingleCareerDetails(career.name);
+                    careerGrid.appendChild(careerCard);
+                });
+
+                categorySection.appendChild(careerGrid);
+                browseList.appendChild(categorySection);
+            }
+        }
+
+        async function showSingleCareerDetails(careerName) {
+            showView('details-section');
+            detailsLoading.classList.remove('hidden');
+            detailsContainer.innerHTML = '';
+
+            const detail = await generateCareerDetails(careerName);
+
+            detailsLoading.classList.add('hidden');
+            const careerCard = createCareerCard(detail.name, detail.text, detail.sources);
+            detailsContainer.appendChild(careerCard);
+        }
+
+        // --- SHARED UTILITIES ---
+
+        async function generateCareerDetails(careerName) {
+            let responseText = `No detailed information found for ${careerName}.`;
+            let sources = [];
+            const userPrompt = `Provide a single-paragraph summary of what a "${careerName}" does, and include a few relevant links.`;
+            const systemPrompt = "You are a world-class career advisor. Your task is to provide concise, accurate, and insightful career descriptions based on a job title.";
+            const apiKey = "";
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${apiKey}`;
+
+            const payload = {
+                contents: [{ parts: [{ text: userPrompt }] }],
+                tools: [{ "google_search": {} }],
+                systemInstruction: { parts: [{ text: systemPrompt }] },
+            };
+
+            try {
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                const result = await response.json();
+                const candidate = result.candidates?.[0];
+
+                if (candidate && candidate.content?.parts?.[0]?.text) {
+                    responseText = candidate.content.parts[0].text;
+                    const groundingMetadata = candidate.groundingMetadata;
+                    if (groundingMetadata && groundingMetadata.groundingAttributions) {
+                        sources = groundingMetadata.groundingAttributions
+                            .map(attribution => ({
+                                uri: attribution.web?.uri,
+                                title: attribution.web?.title,
+                            }))
+                            .filter(source => source.uri && source.title);
+                    }
+                }
+            } catch (error) {
+                console.error("Error fetching career details:", error);
+            }
+            return { name: careerName, text: responseText, sources: sources };
+        }
+        
+        function createCareerCard(name, text, sources) {
+            const careerCard = document.createElement('div');
+            careerCard.classList.add('bg-white', 'p-6', 'rounded-xl', 'shadow-lg', 'animate-fade-in-up');
+            
+            const careerName = document.createElement('h3');
+            careerName.classList.add('text-xl', 'font-bold', 'text-blue-700', 'mb-2');
+            careerName.textContent = name;
+            careerCard.appendChild(careerName);
+            
+            const careerDescription = document.createElement('p');
+            careerDescription.classList.add('text-gray-700', 'mb-4');
+            careerDescription.textContent = text;
+            careerCard.appendChild(careerDescription);
+
+            if (sources && sources.length > 0) {
+                const linksHeading = document.createElement('p');
+                linksHeading.classList.add('text-sm', 'font-semibold', 'text-gray-600', 'mb-2');
+                linksHeading.textContent = 'Explore more:';
+                careerCard.appendChild(linksHeading);
+
+                const linksList = document.createElement('ul');
+                linksList.classList.add('list-disc', 'list-inside', 'text-blue-500', 'text-sm', 'space-y-1');
+                sources.forEach(source => {
+                    const linkItem = document.createElement('li');
+                    const link = document.createElement('a');
+                    link.href = source.uri;
+                    link.target = '_blank';
+                    link.rel = 'noopener noreferrer';
+                    link.textContent = source.title;
+                    link.classList.add('hover:underline');
+                    linkItem.appendChild(link);
+                    linksList.appendChild(linkItem);
+                });
+                careerCard.appendChild(linksList);
+            }
+            return careerCard;
+        }
+
+        // Modal for alert messages
+        function showModal(message) {
+            const modal = document.createElement('div');
+            modal.id = 'modal-overlay';
+            modal.classList.add('fixed', 'inset-0', 'bg-gray-900', 'bg-opacity-50', 'flex', 'items-center', 'justify-center', 'p-4', 'z-50');
+            modal.innerHTML = `
+                <div class="bg-white rounded-lg p-6 sm:p-8 shadow-xl max-w-sm w-full transform transition-all duration-300 scale-95 opacity-0 animate-scale-in">
+                    <div class="flex flex-col items-center">
+                        <svg class="h-12 w-12 text-blue-500 mb-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                        <h4 class="text-xl font-semibold text-gray-800 mb-2 text-center">Heads Up!</h4>
+                        <p class="text-gray-600 text-sm text-center">${message}</p>
+                        <button id="modal-close-btn" class="mt-6 px-4 py-2 bg-blue-600 text-white rounded-lg shadow hover:bg-blue-700 transition-all duration-200">
+                            Got It
+                        </button>
+                    </div>
+                </div>
+            `;
+            document.body.appendChild(modal);
+
+            setTimeout(() => {
+                modal.querySelector('div').classList.remove('scale-95', 'opacity-0');
+                modal.querySelector('div').classList.add('scale-100', 'opacity-100');
+            }, 10);
+
+            document.getElementById('modal-close-btn').onclick = () => {
+                modal.querySelector('div').classList.remove('scale-100', 'opacity-100');
+                modal.querySelector('div').classList.add('scale-95', 'opacity-0');
+                setTimeout(() => {
+                    document.body.removeChild(modal);
+                }, 300);
+            };
+        }
+
+        // Event listeners for navigation
+        startQuizNavBtn.onclick = () => {
+            currentQuestionIndex = 0;
+            renderQuestion();
+            showView('quiz-section');
+        };
+
+        browseCareersNavBtn.onclick = () => {
+            renderBrowseCareers();
+        };
+
+        backToBrowseBtn.onclick = () => {
+            renderBrowseCareers();
+        };
+
+        startOverBtn.onclick = () => {
+            currentQuestionIndex = 0;
+            startQuizNavBtn.onclick();
+        };
+
+        // Initialize the app on page load
+        document.addEventListener('DOMContentLoaded', () => {
+            startQuizNavBtn.onclick();
+        });
+    </script>
+</body>
+</html>
